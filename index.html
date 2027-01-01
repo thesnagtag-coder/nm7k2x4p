@@ -1135,20 +1135,23 @@ const litHTML=m=>`<p class="m">${LIT[m][0]}. Little things to do, see or enjoy t
 /* ---------- drawing the pages ---------- */
 const hero=(m,t,s,bar,got,all)=>{const c=m===FOC?"#4F6F96":TH[m][1];document.querySelector("meta[name=theme-color]").content=c;document.documentElement.style.setProperty("--tone",c);$("#cameo").innerHTML=cameo(m,c,got,all);$("#title").textContent=t;$("#sub").textContent=s;$("#hero .bar").style.display=$("#motto").style.display=bar?"":"none"};
 const arrow='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-let openQ=null,part=null;const openF={verse:true};
+let openQ=null;const openF={verse:true};
 const tick=(id,b,s)=>`<div class="kk"><div><label class="k"><input type="checkbox" id="t-${id}" data-t="${id}" ${(day(cur).k||{})[id]?"checked":""}><b>${b}</b></label><button class="q" data-q="${id}" aria-expanded="${openQ===id}" aria-label="How: ${b}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.800v.1"/></svg></button></div>${openQ===id?`<p>${s}</p>`:""}</div>`;
 const fold=(id,t,meta,html,open,ok)=>`<section class="f"><button data-f="${id}" aria-expanded="${!!open}"><h2>${t}</h2>${meta?`<span class="${ok?"ok":""}">${meta}</span>`:""}${arrow}</button>${open?`<div class="g">${html}</div>`:""}</section>`;
 const fo=(id,t,html,meta)=>fold(id,t,meta||"",html,openF[id]);
 const moveRows=v=>v.m.map(([k,n])=>`<div class="mv">${fig(k)}<div><b>${MOVES[k][0]}<em>${n}</em></b><p class="m">${MOVES[k][2]}</p></div></div>`).join("");
-const nowPart=()=>{if(cur!==today())return"m";const h=new Date().getHours();return h<11?"m":h<16?"d":"e"};
+/* the whole day starts open; what I hide stays hidden until tomorrow */
+let hid={};try{hid=JSON.parse(localStorage.getItem("newme.hid"))||{}}catch(e){}
+const shut=()=>{if(hid.date!==today())hid={date:today()};return hid};
+const flip=x=>{const h=shut();h[x]=!h[x];try{localStorage.setItem("newme.hid",JSON.stringify(h))}catch(e){}};
 const aboutMe=()=>{const b=body();return`<section class="sec g"><h2>Let us begin</h2><p class="m">Fill this in once. It stays private, on your device.</p><div class="r" style="flex-wrap:nowrap"><label for="a-w" style="flex:1">Weight, kg<input type="number" id="a-w" step="0.1" min="35" max="250" inputmode="decimal"></label><label for="a-h" style="flex:1">Height, cm<input type="number" id="a-h" min="120" max="220" inputmode="numeric"></label></div><div class="r" style="flex-wrap:nowrap"><label for="a-lo" style="flex:1">Lowest goal, kg<input type="number" id="a-lo" step="0.1" min="35" max="250" inputmode="decimal"></label><label for="a-hi" style="flex:1">Highest goal, kg<input type="number" id="a-hi" step="0.1" min="35" max="250" inputmode="decimal"></label></div><label for="a-age">Age<input type="number" id="a-age" min="18" max="110" inputmode="numeric"></label><button class="b p" id="asave">Save and start</button></section>`};
 function vToday(){
- const l=les(cur),m=dt(cur).getMonth(),we=weekend(cur),d=day(cur),k=d.k||{},future=cur>today(),small=!!d.small,n=conf().name,p=part||nowPart();
+ const l=les(cur),m=dt(cur).getMonth(),we=weekend(cur),d=day(cur),k=d.k||{},future=cur>today(),small=!!d.small,n=conf().name;
  const M=["dress","skin","tall"],D=["table","pause"],V=["move",...(strong(cur)?["strong"]:[])],E=["room","care"],all=small?["dress","tall","pause"]:["lesson","habit",...M,...V,...D,...E],got=all.filter(x=>k[x]).length;
  hero(m,l.t,`${TH[m][0]} month, day ${yday(cur)}`,1,got,all.length);$("#date").textContent=(cur===today()?"Today, ":"")+nice(cur);
  const ws=add(cur,-dt(cur).getDay());
  const wk=[0,1,2,3,4,5,6].map(i=>{const x=add(ws,i);return x<START?`<span></span>`:`<button data-go="${x}" class="${shown(x)?"on":""} ${x===cur?"now":""}" aria-label="${nice(x)}">${DN[i].slice(0,3)}<b>${dt(x).getDate()}</b></button>`}).join("");
- const F=(id,t,a,html,meta)=>{const c=a.filter(x=>k[x]).length,ok=c===a.length;return fold("p-"+id,t,ok?(meta||"Done"):c?c+" of "+a.length:"",html,p===id,ok)};
+ const F=(id,t,a,html,meta)=>{const c=a.filter(x=>k[x]).length,ok=c===a.length;return fold("p-"+id,t,ok?(meta||"Done"):c?c+" of "+a.length:"",html,!shut()[id],ok)};
  const mv=mins(cur),moved=[mv?mv+" min":"",d.steps?d.steps.toLocaleString("en")+" steps":""].filter(Boolean).join(", ");
  const w=S.weights[cur],ww=w&&!w.del,wed=dt(cur).getDay()===3&&!future;
  const list=small?`<section class="sec"><h2>Small day</h2><p class="m">Three things. That is a full day today.</p>${tick("dress","Dress and brush my hair","Clean, neat, comfortable.")}${tick("tall","Stand tall for one minute","Heels, bottom, upper back and head near a wall.")}${tick("pause","One slow breath before I answer","Once is enough.")}</section>`
@@ -1215,7 +1218,7 @@ function vStyle(){hero(2,"The look","Fit, clean, simple, cared for",0);const c=c
 function draw(){document.documentElement.dataset.mode=conf().mode||"light";document.body.classList.toggle("big",conf().size==="b");
  $("#main").innerHTML={today:vToday,focus:vFocus,year:vYear,body:vBody,words:vWords,style:vStyle}[view]();
  document.querySelectorAll("#nav button").forEach(b=>b.dataset.v===view?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));}
-const go=(v,s)=>{view=v;if(s){cur=s;part=null;openQ=null}draw();scrollTo(0,0)};
+const go=(v,s)=>{view=v;if(s){cur=s;openQ=null}draw();scrollTo(0,0)};
 
 /* ---------- actions ---------- */
 function setTick(s,id,on){const was=shown(s),o={k:{...(day(s).k||{}),[id]:on}};if(id==="move"&&!on){o.min=null;o.walk=null;o.steps=null}put("days",s,o);if(!was&&shown(s))toast("That is your pearl for today.")}
@@ -1238,7 +1241,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.m){openM=+d.m;return go("year")}
  if(d.sos){sos=sos===+d.sos?null:+d.sos;draw();$("#soscard")?.scrollIntoView({block:"nearest"});return}
  if(d.q){openQ=openQ===d.q?null:d.q;return draw()}
- if(d.f){if(d.f.startsWith("p-")){const x=d.f.slice(2);part=(part||nowPart())===x?"-":x}else{const was=openF[d.f];if(d.f.startsWith("c-"))for(const i in openF)if(i.startsWith("c-"))openF[i]=false;openF[d.f]=!was}draw();const n=document.querySelector(`[data-f="${d.f}"]`);n.focus({preventScroll:true});if(n.getBoundingClientRect().top<0)n.scrollIntoView();return}
+ if(d.f){if(d.f.startsWith("p-"))flip(d.f.slice(2));else{const was=openF[d.f];if(d.f.startsWith("c-"))for(const i in openF)if(i.startsWith("c-"))openF[i]=false;openF[d.f]=!was}draw();const n=document.querySelector(`[data-f="${d.f}"]`);n.focus({preventScroll:true});if(n.getBoundingClientRect().top<0)n.scrollIntoView();return}
  if(d.min){if(+d.min===mins(cur)){if(guard())return;put("days",cur,{min:null,walk:null});if(!day(cur).steps)setTick(cur,"move",false);return draw()}return saveMove(false,+d.min)}
  if(d.lev){setc({lev:+d.lev});return draw()}
  if(d.cap){const c={...(conf().cap||{})};c[d.cap]=((c[d.cap]||0)+1)%3;setc({cap:c});const y=scrollY;draw();scrollTo(0,y);return}
